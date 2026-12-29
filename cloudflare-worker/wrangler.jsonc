@@ -6,7 +6,7 @@
   "preview_urls": false,
   "vars": {
     // The live CRM address: https, no path, and one that does not redirect.
-    "CRM_URL": "https://whatsapp-crm-rho-five.vercel.app",
+    "CRM_URL": "https://crm.rajwadajewellersjaipur.com",
   },
   "triggers": {
     // Every minute, UTC. index.js adds the flows job on every fifth minute.
