@@ -2585,7 +2585,7 @@
     },
     "follow_up_reminder": {
       "name": "Follow-up Reminder",
-      "description": "Send a nudge if a contact has not replied within 24 hours.",
+      "description": "Send a nudge if a contact has not replied within 20 hours.",
       "text": "Just circling back — did you have any other questions for us? Happy to help!"
     }
   },

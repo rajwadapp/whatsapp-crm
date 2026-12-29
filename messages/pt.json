@@ -2585,7 +2585,7 @@
     },
     "follow_up_reminder": {
       "name": "Lembrete de acompanhamento",
-      "description": "Envie um lembrete se o contato não responder em 24 horas.",
+      "description": "Envie um lembrete se o contato não responder em 20 horas.",
       "text": "Passando para saber — ficou com mais alguma dúvida? Estamos à disposição!"
     }
   },
