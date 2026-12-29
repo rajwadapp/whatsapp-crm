@@ -169,8 +169,8 @@ const STATUS_OPTIONS: { label: string; value: ConversationStatus; color: string 
  * Defined once at module scope so the two render paths can't drift —
  * if we ever switch the asset, both spots update together.
  */
-const DOODLE_BG_CLASSES =
-  "bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
+const THREAD_BG_CLASSES =
+  "bg-(--thread)";
 
 export function MessageThread({
   conversation,
@@ -198,6 +198,14 @@ export function MessageThread({
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAnchorRef = useRef<{ scrollHeight: number; scrollTop: number } | null>(null);
+  // Whether the reader is at the newest message. Photos and videos load after
+  // the first scroll and push it out of view, so we follow it back down.
+  const atBottomRef = useRef(true);
+  const lastScrollTopRef = useRef(0);
+  const followBottom = useCallback(() => {
+    const el = scrollRef.current;
+    if (el && atBottomRef.current) el.scrollTop = el.scrollHeight;
+  }, []);
   const [olderPages, setOlderPages] = useState<{
     conversationId: string;
     hasOlder: boolean;
@@ -570,6 +578,7 @@ export function MessageThread({
       el.scrollTop = el.scrollHeight - anchor.scrollHeight + anchor.scrollTop;
       return;
     }
+    atBottomRef.current = true;
     el.scrollTop = el.scrollHeight;
   }, [messages]);
 
@@ -975,7 +984,7 @@ export function MessageThread({
   // pattern under the user's eye.
   if (!conversation || !contact) {
     return (
-      <div className={cn("flex flex-1 flex-col items-center justify-center", DOODLE_BG_CLASSES)}>
+      <div className={cn("flex flex-1 flex-col items-center justify-center", THREAD_BG_CLASSES)}>
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
           <MessageSquare className="h-8 w-8 text-muted-foreground" />
         </div>
@@ -1009,11 +1018,11 @@ export function MessageThread({
     // clipped and the hover toolbar overlaps the Tags panel. Letting the
     // root shrink lets the bubbles' break-words / max-w caps apply.
     // Issue #257.
-    <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
+    <div className={cn("@container flex min-w-0 flex-1 flex-col", THREAD_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-3 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="flex h-[61px] shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 @xl:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 @xl:gap-3">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
           {onBack && (
@@ -1035,12 +1044,12 @@ export function MessageThread({
               {contactHandle(contact)}
             </p>
           </div>
-          {/* Session timer badge — hidden on the narrowest phones so
-              the name + back arrow keep their room. */}
+          {/* Session timer badge — shown once the thread itself is wide
+              enough that the name keeps its room. */}
           <Badge
             variant="outline"
             className={cn(
-              "ml-1 hidden gap-1 border-border text-[10px] sm:inline-flex sm:ml-2",
+              "ml-1 hidden shrink-0 gap-1 border-border text-[11px] @2xl:inline-flex",
               sessionInfo.expired ? "text-red-400" : "text-primary"
             )}
           >
@@ -1049,12 +1058,9 @@ export function MessageThread({
           </Badge>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Contact-panel toggle — desktop only. The contact sidebar
-              eats a chunk of horizontal width that crowds the thread on
-              smaller laptops; this lets agents reclaim it when they just
-              want to read and reply. Hidden on mobile, where the sidebar
-              never renders as a permanent panel anyway. Issue #258. */}
+        <div className="flex shrink-0 items-center gap-1">
+          {/* Contact-panel toggle. Collapses the column where it fits
+              (issue #258); opens it over the thread where it doesn't. */}
           {onToggleContactPanel && (
             <button
               type="button"
@@ -1065,7 +1071,7 @@ export function MessageThread({
               title={contactPanelOpen ? t("hideContact") : t("showContact")}
               aria-pressed={contactPanelOpen}
               className={cn(
-                "hidden h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground lg:inline-flex",
+                "inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground",
                 contactPanelOpen ? "text-primary" : "text-muted-foreground",
               )}
             >
@@ -1133,7 +1139,7 @@ export function MessageThread({
               )}
             >
               <UserPlus className="h-3 w-3" />
-              <span className="hidden sm:inline">{assignLabel}</span>
+              <span className="hidden max-w-28 truncate whitespace-nowrap @xl:inline">{assignLabel}</span>
               <ChevronDown className="h-3 w-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -1192,7 +1198,23 @@ export function MessageThread({
       </div>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4">
+      <div
+        ref={scrollRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          // Only an upward scroll means the reader left the bottom. A photo
+          // growing the page also fires this, without moving scrollTop.
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) {
+            atBottomRef.current = true;
+          } else if (el.scrollTop < lastScrollTopRef.current) {
+            atBottomRef.current = false;
+          }
+          lastScrollTopRef.current = el.scrollTop;
+        }}
+        onLoadCapture={followBottom}
+        onLoadedMetadataCapture={followBottom}
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+      >
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />

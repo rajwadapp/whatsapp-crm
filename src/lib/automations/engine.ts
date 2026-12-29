@@ -1144,7 +1144,10 @@ export function triggerMatches(automation: Automation, ctx: AutomationContext | 
     const haystack = cfg.case_sensitive ? text : text.toLowerCase()
     return cfg.keywords.some((raw) => {
       const k = cfg.case_sensitive ? raw : raw.toLowerCase()
-      return cfg.match_type === 'exact' ? haystack === k : haystack.includes(k)
+      if (cfg.match_type !== 'exact') return haystack.includes(k)
+      // Phone keyboards append a space after a suggested word.
+      const wanted = k.trim()
+      return wanted !== '' && haystack.trim() === wanted
     })
   }
 

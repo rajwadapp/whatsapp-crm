@@ -371,12 +371,12 @@ export default function ContactsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t('title')}</h1>
+          <h1 className="text-[1.75rem] leading-tight font-semibold text-foreground">{t('title')}</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {totalCount > 0 ? t('subtitle', { count: totalCount }) : t('subtitleZero')}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canEditSettings && (
             <Button
               variant="outline"
@@ -507,10 +507,10 @@ export default function ContactsPage() {
               return (
                 <span
                   key={id}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                  className="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-medium"
                   style={{
                     backgroundColor: tag.color + '20',
-                    color: tag.color,
+                    color: `color-mix(in srgb, ${tag.color} 50%, var(--foreground))`,
                   }}
                 >
                   {tag.name}
@@ -564,7 +564,7 @@ export default function ContactsPage() {
       )}
 
       {/* Table */}
-      <div className="rounded-lg border border-border overflow-hidden">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
@@ -654,10 +654,10 @@ export default function ContactsPage() {
                         contact.tags.slice(0, 3).map((tag) => (
                           <span
                             key={tag.id}
-                            className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
+                            className="inline-flex items-center rounded-[6px] px-2 py-0.5 text-[10px] font-medium"
                             style={{
                               backgroundColor: tag.color + '20',
-                              color: tag.color,
+                              color: `color-mix(in srgb, ${tag.color} 50%, var(--foreground))`,
                             }}
                           >
                             {tag.name}

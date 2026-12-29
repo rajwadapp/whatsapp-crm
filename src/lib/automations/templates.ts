@@ -123,7 +123,8 @@ export const AUTOMATION_TEMPLATES: Record<TemplateSlug, AutomationTemplateDefini
     steps: [
       {
         step_type: 'wait',
-        step_config: { amount: 1, unit: 'days' },
+        // Under WhatsApp's 24h window, or the plain text below is refused.
+        step_config: { amount: 20, unit: 'hours' },
       },
       {
         step_type: 'send_message',

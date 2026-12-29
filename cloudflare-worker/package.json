@@ -1,0 +1,8 @@
+{
+  "name": "wacrm-webhook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

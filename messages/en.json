@@ -41,7 +41,13 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "sectionWorkspace": "Workspace",
+    "sectionCustomers": "Customers",
+    "sectionMessaging": "Messaging",
+    "sectionAdmin": "Admin",
+    "collapse": "Collapse",
+    "expand": "Expand sidebar"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -58,7 +64,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "flows": "Flows",
+    "agents": "AI Agents",
+    "search": "Search or jump to",
+    "searchPlaceholder": "Type a page name…",
+    "searchEmpty": "Nothing found."
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -1385,6 +1396,16 @@
         "when": "when {subject}",
         "noUrl": "no url"
       }
+    },
+    "shopPack": {
+      "title": "Jewellery shop pack",
+      "description": "Adds {automations, plural, one {# ready-written automation} other {# ready-written automations}} and {templates, plural, one {# message template draft} other {# message template drafts}}. Everything starts paused, and nothing is sent to Meta until you send it.",
+      "add": "Add shop pack",
+      "adding": "Adding...",
+      "added": "Added {automations, plural, one {# automation} other {# automations}} and {templates, plural, one {# template draft} other {# template drafts}}",
+      "addedNext": "The automations are paused. Read each one, fill in the [your ...] parts, then turn it on.",
+      "openTemplates": "See templates",
+      "failed": "Could not add the shop pack. Please try again."
     }
   },
   "Flows": {
@@ -1890,7 +1911,12 @@
         "Marketing": "Marketing",
         "Utility": "Utility",
         "Authentication": "Authentication"
-      }
+      },
+      "editDraft": "Edit and send for approval",
+      "editDraftTitle": "Check this draft, then send it to Meta for approval.",
+      "dialogDraftDesc": "Check the wording, then send it to Meta for approval. Once approved, you can use it in broadcasts and the inbox.",
+      "draftNameFixed": "The name of this draft can't be changed. Create a new template to use another name.",
+      "draftLangFixed": "The language of this draft can't be changed."
     },
     "roles": {
       "admin": "Admin",
@@ -2094,9 +2120,13 @@
         "dark": "dark"
       },
       "themes": {
+        "mono": {
+          "name": "Mono",
+          "tagline": "The default: black and white, classic and quiet."
+        },
         "violet": {
           "name": "Violet",
-          "tagline": "The default — confident, slightly playful."
+          "tagline": "Confident, slightly playful."
         },
         "emerald": {
           "name": "Emerald",
@@ -2488,7 +2518,8 @@
       "createFlows": "create flows",
       "createPipelines": "create pipelines",
       "createDeals": "create deals",
-      "sendMessages": "send messages"
+      "sendMessages": "send messages",
+      "addShopPack": "add the shop pack"
     }
   },
   "Presence": {
@@ -2766,7 +2797,8 @@
       "matchTypeInvalid": "match type must be \"exact\", \"contains\" or \"word\"",
       "scheduleRequired": "schedule is required",
       "replyIdRequired": "at least one reply id is required",
-      "replyIdsEmpty": "reply ids cannot be empty strings"
+      "replyIdsEmpty": "reply ids cannot be empty strings",
+      "placeholderUnfilled": "replace {placeholder} with your own details before turning this on"
     },
     "templates": {
       "nameRequired": "Template name is required.",
@@ -3036,6 +3068,10 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "shopPack": {
+      "checkFailed": "Could not check the shop pack",
+      "installFailed": "Could not add all of the shop pack. Try again to add the rest."
     }
   }
 }

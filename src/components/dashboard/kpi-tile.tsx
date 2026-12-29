@@ -59,8 +59,8 @@ export function KpiTile({
   footer: ReactNode
 }) {
   return (
-    <Card size="sm" className="gap-2 px-4">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <Card size="sm" className="@container gap-2.5 px-5 data-[size=sm]:py-5 xl:max-[1400px]:px-4">
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <span className="truncate">{title}</span>
         <Tooltip>
           <TooltipTrigger
@@ -72,13 +72,13 @@ export function KpiTile({
           <TooltipContent>{info}</TooltipContent>
         </Tooltip>
       </div>
-      <p className="text-2xl leading-none font-semibold tracking-tight text-foreground tabular-nums">
+      <p className="font-heading text-[2rem] leading-none font-semibold text-foreground tabular-nums">
         {value}
         {unit ? <span className="ml-1 text-sm font-medium text-muted-foreground">{unit}</span> : null}
       </p>
       <div className="flex items-center justify-between gap-2">
         <DeltaBadge change={change} />
-        <span className="truncate text-xs text-muted-foreground">{comparisonLabel}</span>
+        <span className="hidden truncate text-xs text-muted-foreground @[10.5rem]:inline">{comparisonLabel}</span>
       </div>
       {footer}
     </Card>

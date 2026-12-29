@@ -1,0 +1,22 @@
+{
+  "name": "wacrm-webhook",
+  "main": "index.js",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    // The live CRM address: https, no path, and one that does not redirect.
+    "CRM_URL": "https://replace-me.invalid",
+  },
+  "triggers": {
+    // Every minute, UTC. index.js adds the flows job on every fifth minute.
+    "crons": ["* * * * *"],
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      // Invocation logs would store request URLs, and so Meta's query string.
+      "invocation_logs": false,
+    },
+  },
+}

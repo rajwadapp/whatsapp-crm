@@ -41,7 +41,13 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "sectionWorkspace": "Espacio de trabajo",
+    "sectionCustomers": "Clientes",
+    "sectionMessaging": "Mensajería",
+    "sectionAdmin": "Administración",
+    "collapse": "Contraer",
+    "expand": "Expandir barra lateral"
   },
   "Header": {
     "dashboard": "Panel",
@@ -58,7 +64,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "flows": "Flujos",
+    "agents": "Agentes de IA",
+    "search": "Buscar o ir a",
+    "searchPlaceholder": "Escribe el nombre de una página…",
+    "searchEmpty": "Sin resultados."
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -1385,6 +1396,16 @@
         "when": "cuando {subject}",
         "noUrl": "sin URL"
       }
+    },
+    "shopPack": {
+      "title": "Paquete para joyería",
+      "description": "Agrega {automations, plural, one {# automatización ya escrita} other {# automatizaciones ya escritas}} y {templates, plural, one {# borrador de plantilla de mensaje} other {# borradores de plantillas de mensaje}}. Todo empieza en pausa y nada se envía a Meta hasta que tú lo envíes.",
+      "add": "Agregar paquete",
+      "adding": "Agregando...",
+      "added": "Se agregaron {automations, plural, one {# automatización} other {# automatizaciones}} y {templates, plural, one {# borrador de plantilla} other {# borradores de plantillas}}",
+      "addedNext": "Las automatizaciones están en pausa. Lee cada una, completa las partes [your ...] y luego actívala.",
+      "openTemplates": "Ver plantillas",
+      "failed": "No se pudo agregar el paquete. Inténtalo de nuevo."
     }
   },
   "Flows": {
@@ -1890,7 +1911,12 @@
         "Marketing": "Marketing",
         "Utility": "Utilidad",
         "Authentication": "Autenticación"
-      }
+      },
+      "editDraft": "Editar y enviar para aprobación",
+      "editDraftTitle": "Revisa este borrador y envíalo a Meta para su aprobación.",
+      "dialogDraftDesc": "Revisa el texto y envíalo a Meta para su aprobación. Una vez aprobada, podrás usar la plantilla en difusiones y en la bandeja de entrada.",
+      "draftNameFixed": "El nombre de este borrador no se puede cambiar. Crea una plantilla nueva para usar otro nombre.",
+      "draftLangFixed": "El idioma de este borrador no se puede cambiar."
     },
     "roles": {
       "admin": "Administrador",
@@ -2094,9 +2120,13 @@
         "dark": "oscuro"
       },
       "themes": {
+        "mono": {
+          "name": "Mono",
+          "tagline": "El predeterminado: blanco y negro, clásico y sobrio."
+        },
         "violet": {
           "name": "Violeta",
-          "tagline": "El predeterminado: transmite confianza con un toque divertido."
+          "tagline": "Transmite confianza con un toque divertido."
         },
         "emerald": {
           "name": "Esmeralda",
@@ -2488,7 +2518,8 @@
       "createFlows": "crear flujos",
       "createPipelines": "crear pipelines",
       "createDeals": "crear negocios",
-      "sendMessages": "enviar mensajes"
+      "sendMessages": "enviar mensajes",
+      "addShopPack": "agregar el paquete para joyería"
     }
   },
   "Presence": {
@@ -2766,7 +2797,8 @@
       "matchTypeInvalid": "el tipo de coincidencia debe ser \"exact\", \"contains\" o \"word\"",
       "scheduleRequired": "la programación es obligatoria",
       "replyIdRequired": "se requiere al menos un ID de respuesta",
-      "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos"
+      "replyIdsEmpty": "los IDs de respuesta no pueden estar vacíos",
+      "placeholderUnfilled": "reemplaza {placeholder} con tus propios datos antes de activarla"
     },
     "templates": {
       "nameRequired": "El nombre de la plantilla es obligatorio.",
@@ -3036,6 +3068,10 @@
       "submitFailed": "Error al enviar la plantilla.",
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
+    },
+    "shopPack": {
+      "checkFailed": "No se pudo comprobar el paquete para joyería",
+      "installFailed": "No se pudo agregar todo el paquete. Inténtalo de nuevo para agregar el resto."
     }
   }
 }

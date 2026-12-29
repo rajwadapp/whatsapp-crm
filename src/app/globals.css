@@ -3,13 +3,17 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is([data-mode="dark"] *));
+/* Sidebar shrunk to an icon rail. Set on <html> before first paint. */
+@custom-variant rail (html[data-sidebar="collapsed"] &);
+/* Laptop-height windows, where the full sidebar would not fit. */
+@custom-variant short (@media (max-height: 780px));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  --font-heading: var(--font-display), var(--font-body), sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -65,7 +69,7 @@
  * THEMING — two orthogonal dimensions
  *
  *   1. MODE   (light / dark)  → neutral surfaces. Selected with
- *      `document.documentElement.dataset.mode`. Defaults to dark.
+ *      `document.documentElement.dataset.mode`. Defaults to light.
  *   2. ACCENT (violet / …)    → the primary color only. Selected
  *      with `document.documentElement.dataset.theme`.
  *
@@ -76,7 +80,7 @@
  * --sidebar-ring) live in the ACCENT blocks. They set disjoint
  * variables, so cascade order between them doesn't matter.
  *
- * `:root` carries the dark-mode + violet defaults so a visitor
+ * `:root` carries the light-mode + mono defaults so a visitor
  * renders correctly before JS runs; the boot script in
  * layout.tsx replays the saved mode + accent before first paint.
  *
@@ -91,75 +95,148 @@
 /* ---- MODE: neutral surfaces ---- */
 
 :root,
-html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+html[data-mode="light"] {
+  color-scheme: light;
+  --background: #f4f4f3;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-2: #f6f6f5;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --secondary: #f1f1ef;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f1f1ef;
+  --muted-foreground: #5f5f5f;
+  --accent: #ececea;
+  --accent-foreground: #0a0a0a;
+  --destructive: #b91c1c;
+  --border: #e4e4e2;
+  --input: #e4e4e2;
+  --chart-2: #8a8a8a;
+  --chart-3: #c9c9c6;
+  --chart-4: #dcdcd9;
+  --chart-5: #ececea;
   --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #e05252;
+  --status-good: #126b33;
+  --status-warning: #a14a07;
+  --status-serious: #c2532a;
+  --status-critical: #b91c1c;
+  --thread: #f6f6f5;
+  --shadow-float: 0 1px 2px rgba(10, 10, 10, 0.06), 0 20px 40px -16px rgba(10, 10, 10, 0.22);
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-good: #0b7f0b;
-  --status-warning: #946100;
-  --status-serious: #c2532a;
-  --status-critical: #c43232;
+  /* The palette shades below are used across the app as TEXT on tinted
+   * notices and were picked for a dark page. On white they need the
+   * deeper end of the same hue. `.on-dark` puts them back. */
+  --color-red-100: #7f1d1d;
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-rose-400: #be123c;
+  --color-orange-400: #b43c0a;
+  --color-amber-200: #854006;
+  --color-amber-300: #a14a07;
+  --color-amber-400: #a14a07;
+  --color-yellow-400: #854d0e;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-green-400: #126b33;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-blue-300: #1d4ed8;
+  --color-blue-400: #1d4ed8;
+  --color-indigo-400: #4338ca;
+  --color-purple-300: #7e22ce;
+  --color-purple-400: #7e22ce;
+  --color-fuchsia-400: #a21caf;
+  --color-pink-300: #be185d;
+  --color-pink-400: #be185d;
+  --color-cyan-300: #0e7490;
+  --color-cyan-400: #0e7490;
+  --color-teal-300: #0f766e;
+  --color-teal-400: #0f766e;
+  --color-amber-100: #6b3204;
+  --color-red-950: #fca5a5;
+  --color-amber-950: #fcd34d;
+  --color-emerald-950: #6ee7b7;
+}
+
+html[data-mode="dark"] {
+  color-scheme: dark;
+  --background: #0c0c0c;
+  --foreground: #f5f5f4;
+  --card: #151515;
+  --card-2: #1a1a1a;
+  --card-foreground: #f5f5f4;
+  --popover: #181818;
+  --popover-foreground: #f5f5f4;
+  --secondary: #212121;
+  --secondary-foreground: #f5f5f4;
+  --muted: #212121;
+  --muted-foreground: #a3a3a0;
+  --accent: #262626;
+  --accent-foreground: #f5f5f4;
+  --destructive: #f05252;
+  --border: #2a2a2a;
+  --input: #2e2e2e;
+  --chart-2: #8a8a8a;
+  --chart-3: #555553;
+  --chart-4: #3d3d3c;
+  --chart-5: #2a2a2a;
+  --status-good: #4ade80;
+  --status-warning: #fbbf24;
+  --status-serious: #fb923c;
+  --status-critical: #f87171;
+  --thread: #101010;
+  --shadow-float: 0 0 0 1px #242424, 0 20px 40px -16px rgba(0, 0, 0, 0.9);
+}
+
+/* The sidebar is a black panel in both modes. */
+:root {
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #fafafa;
+  --sidebar-muted: #a3a3a3;
+  --sidebar-accent: #1d1d1d;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #262626;
+  --sidebar-w: 248px;
+}
+html[data-sidebar="collapsed"] {
+  --sidebar-w: 76px;
 }
 
 /* ---- ACCENT: primary color ---- */
 
 :root,
+html[data-theme="mono"] {
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2a2a2a;
+  --primary-soft: #ececea;
+  --primary-soft-2: #dfdfdc;
+  --ring: #0a0a0a;
+  --chart-1: #0a0a0a;
+  --sidebar-primary: #fafafa;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-ring: #fafafa;
+  --tick-read: #7cc4ff;
+}
+
+/* Black buttons would vanish on a dark page, so mono flips to white. */
+html[data-theme="mono"][data-mode="dark"] {
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --primary-hover: #dededc;
+  --primary-soft: #262626;
+  --primary-soft-2: #333333;
+  --ring: #fafafa;
+  --chart-1: #fafafa;
+  --tick-read: #1d4ed8;
+}
+
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);
@@ -242,4 +319,71 @@ html[data-theme="rose"] {
   html {
     @apply font-sans;
   }
+  h1,
+  h2 {
+    font-family: var(--font-display), var(--font-body), sans-serif;
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent) transparent;
+  }
+}
+
+@layer components {
+  /* Floating layers only; cards sit flat. */
+  .float {
+    box-shadow: var(--shadow-float);
+  }
+
+  /* The top bar: page content scrolls underneath it. */
+  .glass {
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid var(--border);
+  }
+
+  /* Chat-bubble corner, shared by the active menu item and messages. */
+  .bubble {
+    border-radius: 14px 14px 14px 4px;
+  }
+}
+
+/* A panel that is dark in both modes. Re-points the shared tokens so the
+ * ordinary utilities (text-foreground, bg-muted, …) read correctly in it. */
+.sidebar-panel {
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: var(--sidebar-muted);
+  --muted: var(--sidebar-accent);
+  --card: var(--sidebar);
+  --border: var(--sidebar-border);
+  --primary: var(--sidebar-primary);
+  --primary-foreground: var(--sidebar-primary-foreground);
+  --ring: var(--sidebar-ring);
+}
+.on-dark {
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+}
+
+/* Everything drawn inside an outgoing message sits on the accent fill, so
+ * its text, tints and lines are all mixed from the bubble's own colours. */
+.bubble-out {
+  --bubble-fg: var(--primary-foreground);
+  --bubble-bg: var(--primary);
+}
+.bubble-out > * {
+  --primary: var(--bubble-fg);
+  --foreground: var(--bubble-fg);
+  --muted-foreground: color-mix(in srgb, var(--bubble-fg) 74%, var(--bubble-bg));
+  --muted: color-mix(in srgb, var(--bubble-fg) 16%, var(--bubble-bg));
+  --card: color-mix(in srgb, var(--bubble-fg) 12%, var(--bubble-bg));
+  --border: color-mix(in srgb, var(--bubble-fg) 24%, var(--bubble-bg));
 }

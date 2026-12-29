@@ -563,7 +563,7 @@ export function ContactDetailView({
                             }`}
                             style={{
                               backgroundColor: tag.color + '20',
-                              color: tag.color,
+                              color: `color-mix(in srgb, ${tag.color} 50%, var(--foreground))`,
                             }}
                           >
                             {selected && <Check className="size-3 mr-1" />}
@@ -709,10 +709,10 @@ export function ContactDetailView({
                           </p>
                           {deal.stage && (
                             <span
-                              className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                              className="shrink-0 rounded-[6px] px-1.5 py-0.5 text-[10px] font-medium"
                               style={{
                                 backgroundColor: `${deal.stage.color}20`,
-                                color: deal.stage.color,
+                                color: `color-mix(in srgb, ${deal.stage.color} 50%, var(--foreground))`,
                               }}
                             >
                               {deal.stage.name}

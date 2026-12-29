@@ -16,6 +16,15 @@ import {
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { claimFirstInboundMessage } from '@/lib/conversations/first-inbound'
+import {
+  isOptOutMessage,
+  normalizeOptOutText,
+  OPT_IN_TAG_NAME,
+  OPT_OUT_TAG_NAME,
+} from '@/lib/contacts/opt-out'
+import { resolveImportTagIds } from '@/lib/contacts/resolve-import-tags'
+import { addContactTagAndDispatch } from '@/lib/contacts/tag-events'
+import { removeContactTag } from '@/lib/contacts/tag-write'
 import { captureReferralSource } from '@/lib/contacts/referral-source'
 import {
   verifyMetaWebhookSignature,
@@ -524,6 +533,73 @@ async function flagBroadcastReplyIfAny(accountId: string, contactId: string) {
   }
 }
 
+/** Message types whose text is something the customer typed or tapped. */
+const OPT_OUT_MESSAGE_TYPES = new Set(['text', 'button', 'interactive'])
+
+/**
+ * Put the account's opt-out tag on the contact and take the opt-in tag
+ * off, whether or not the account built a keyword automation for it.
+ * Never throws: a failure must not stop the message being handled.
+ */
+async function recordOptOut(input: {
+  accountId: string
+  userId: string
+  contactId: string
+  conversationId: string
+  messageText: string
+}) {
+  const { accountId, contactId } = input
+
+  // `tags` has no unique index on the name. When two deliveries both
+  // create the tag, resolveImportTagIds deletes the later one, which can
+  // be the id we are about to use. A second pass finds the surviving tag.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const { tagIdByKey } = await resolveImportTagIds(supabaseAdmin(), {
+        accountId,
+        userId: input.userId,
+        tagNames: [OPT_OUT_TAG_NAME],
+        canCreateTags: true,
+      })
+      const tagId = tagIdByKey.get(OPT_OUT_TAG_NAME.toLowerCase())
+      if (!tagId) throw new Error('opt-out tag could not be resolved')
+      // Dispatches tag_added too. An automation's own "add tag" step finds
+      // the tag already there and would otherwise not fire it.
+      await addContactTagAndDispatch({
+        db: supabaseAdmin(),
+        accountId,
+        contactId,
+        tagId,
+        context: {
+          message_text: input.messageText,
+          conversation_id: input.conversationId,
+        },
+      })
+      break
+    } catch (err) {
+      console.error(`[webhook] opt-out tag failed (attempt ${attempt}):`, err)
+    }
+  }
+
+  try {
+    const { data, error } = await supabaseAdmin()
+      .from('tags')
+      .select('id')
+      .eq('account_id', accountId)
+      .ilike('name', OPT_IN_TAG_NAME)
+    if (error) throw error
+    for (const tag of data ?? []) {
+      await removeContactTag(supabaseAdmin(), {
+        accountId,
+        contactId,
+        tagId: tag.id,
+      })
+    }
+  } catch (err) {
+    console.error('[webhook] opt-in tag removal failed:', err)
+  }
+}
+
 /**
  * Resolve a Meta-side message_id into the matching internal UUID, scoped
  * to one conversation. Returns null when we never received the parent
@@ -833,6 +909,25 @@ async function processMessage(
   // trigger installed in migration 003).
   await flagBroadcastReplyIfAny(accountId, contactRecord.id)
 
+  // "STOP" is an instruction to the business, not an answer to a menu or
+  // to a waiting automation. It skips flows, parked automations and the
+  // AI reply, and only the account's keyword automations see it.
+  const rawInboundText = contentText ?? message.text?.body ?? ''
+  const optedOut =
+    OPT_OUT_MESSAGE_TYPES.has(message.type) && isOptOutMessage(rawInboundText)
+  const inboundText = optedOut
+    ? normalizeOptOutText(rawInboundText)
+    : rawInboundText
+  if (optedOut) {
+    await recordOptOut({
+      accountId,
+      userId: configOwnerUserId,
+      contactId: contactRecord.id,
+      conversationId: conversation.id,
+      messageText: inboundText,
+    })
+  }
+
   // ============================================================
   // Flow runner dispatch.
   //
@@ -852,7 +947,7 @@ async function processMessage(
   // no active flows take the runner's early-exit "no_match" path
   // basically for free (one indexed SELECT for the active run).
   // ============================================================
-  const flowResult = await dispatchInboundToFlows({
+  const flowResult = optedOut ? { consumed: false } : await dispatchInboundToFlows({
     accountId,
     userId: configOwnerUserId,
     contactId: contactRecord.id,
@@ -879,8 +974,6 @@ async function processMessage(
   // message all exist before any step — including send_message — runs.
   // Fire-and-forget: a slow or failing automation must not block the
   // webhook's 200 OK response to Meta.
-  const inboundText = contentText ?? message.text?.body ?? ''
-
   // An automation parked at a "wait for reply" Send Buttons / Send List
   // step takes this message as its reply — a tap or typed text — and
   // continues from the step after the send. Like a Flow consuming the
@@ -889,7 +982,7 @@ async function processMessage(
   // BEFORE the trigger dispatch so the message that parks a run can
   // never also resume it. Flows still win: only checked if no flow
   // consumed the message. Never throws.
-  const automationConsumed = flowConsumed
+  const automationConsumed = flowConsumed || optedOut
     ? false
     : await resumeAwaitingReply({
         accountId,
@@ -911,7 +1004,9 @@ async function processMessage(
   )[] = []
   // Content-level triggers are suppressed when a flow or a waiting
   // automation consumed the message — see the comment blocks above.
-  if (!contentConsumed) {
+  if (optedOut) {
+    automationTriggers.push('keyword_match')
+  } else if (!contentConsumed) {
     automationTriggers.push('new_message_received', 'keyword_match')
     // Interactive tap → fire the interactive_reply trigger too (only
     // meaningful when a button/list reply actually arrived). Enables
@@ -927,8 +1022,8 @@ async function processMessage(
   // manually-imported contacts sending for the first time. We dispatch both
   // so users can pick whichever semantic they want; an automation that
   // listens to only one trigger runs only when that trigger matches.
-  if (contactOutcome.wasCreated) automationTriggers.unshift('new_contact_created')
-  if (isFirstInboundMessage) automationTriggers.unshift('first_inbound_message')
+  if (contactOutcome.wasCreated && !optedOut) automationTriggers.unshift('new_contact_created')
+  if (isFirstInboundMessage && !optedOut) automationTriggers.unshift('first_inbound_message')
   // Awaited — not fire-and-forget. We're inside the route's `after()`
   // block, which only keeps the function alive for promises it can see, so
   // a detached dispatch can be frozen part-way through: the log row is
@@ -957,7 +1052,7 @@ async function processMessage(
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  if (!optedOut && !contentConsumed && !interactiveReplyId && inboundText.trim()) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,

@@ -41,7 +41,13 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "sectionWorkspace": "워크스페이스",
+    "sectionCustomers": "고객",
+    "sectionMessaging": "메시지",
+    "sectionAdmin": "관리",
+    "collapse": "접기",
+    "expand": "사이드바 펼치기"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -58,7 +64,12 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "flows": "플로우",
+    "agents": "AI 에이전트",
+    "search": "검색 또는 이동",
+    "searchPlaceholder": "페이지 이름을 입력하세요…",
+    "searchEmpty": "결과가 없습니다."
   },
   "ModeToggle": {
     "switchMode": "{mode} 모드로 전환"
@@ -1385,6 +1396,16 @@
         "when": "{subject} 조건",
         "noUrl": "URL 없음"
       }
+    },
+    "shopPack": {
+      "title": "주얼리 매장 패키지",
+      "description": "미리 작성된 자동화 {automations}개와 메시지 템플릿 초안 {templates}개를 추가합니다. 모두 일시 중지 상태로 시작하며, 직접 제출하기 전에는 Meta로 전송되지 않습니다.",
+      "add": "매장 패키지 추가",
+      "adding": "추가 중...",
+      "added": "자동화 {automations}개와 템플릿 초안 {templates}개를 추가했습니다",
+      "addedNext": "자동화는 일시 중지되어 있습니다. 하나씩 읽고 [your ...] 부분을 채운 다음 활성화하세요.",
+      "openTemplates": "템플릿 보기",
+      "failed": "매장 패키지를 추가하지 못했습니다. 다시 시도하세요."
     }
   },
   "Flows": {
@@ -1890,7 +1911,12 @@
         "Marketing": "마케팅",
         "Utility": "유틸리티",
         "Authentication": "인증"
-      }
+      },
+      "editDraft": "수정 후 승인 요청",
+      "editDraftTitle": "초안을 확인한 다음 Meta에 승인을 요청하세요.",
+      "dialogDraftDesc": "문구를 확인한 다음 Meta에 승인을 요청하세요. 승인되면 브로드캐스트와 인박스에서 사용할 수 있습니다.",
+      "draftNameFixed": "이 초안의 이름은 변경할 수 없습니다. 다른 이름을 쓰려면 새 템플릿을 만드세요.",
+      "draftLangFixed": "이 초안의 언어는 변경할 수 없습니다."
     },
     "roles": {
       "admin": "관리자",
@@ -2094,9 +2120,13 @@
         "dark": "다크"
       },
       "themes": {
+        "mono": {
+          "name": "모노",
+          "tagline": "기본값: 클래식하고 차분한 흑백."
+        },
         "violet": {
           "name": "바이올렛",
-          "tagline": "자신감에 경쾌함을 더한 기본 테마입니다."
+          "tagline": "자신감에 경쾌함을 더한 테마입니다."
         },
         "emerald": {
           "name": "에메랄드",
@@ -2488,7 +2518,8 @@
       "createFlows": "플로우를 만들",
       "createPipelines": "파이프라인을 만들",
       "createDeals": "거래를 만들",
-      "sendMessages": "메시지를 보낼"
+      "sendMessages": "메시지를 보낼",
+      "addShopPack": "매장 패키지를 추가할"
     }
   },
   "Presence": {
@@ -2766,7 +2797,8 @@
       "matchTypeInvalid": "일치 유형은 \"exact\", \"contains\" 또는 \"word\"여야 합니다",
       "scheduleRequired": "일정은 필수입니다",
       "replyIdRequired": "응답 ID가 하나 이상 필요합니다",
-      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다"
+      "replyIdsEmpty": "응답 ID는 빈 문자열일 수 없습니다",
+      "placeholderUnfilled": "활성화하기 전에 {placeholder} 부분을 실제 정보로 바꾸세요"
     },
     "templates": {
       "nameRequired": "템플릿 이름은 필수입니다.",
@@ -3036,6 +3068,10 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "shopPack": {
+      "checkFailed": "매장 패키지를 확인하지 못했습니다",
+      "installFailed": "매장 패키지를 모두 추가하지 못했습니다. 다시 시도하면 나머지가 추가됩니다."
     }
   }
 }

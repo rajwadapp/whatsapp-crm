@@ -8,24 +8,19 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import {
-  Bell,
-  Bot,
+  ChevronsLeft,
   Crown,
-  GitBranch,
-  LayoutDashboard,
   LogOut,
   MessageSquare,
-  Radio,
   Settings,
   Shield,
   User,
   UserCog,
-  Users,
   UsersRound,
-  Workflow,
   X,
-  Zap,
 } from "lucide-react";
+import { NAV_SECTIONS } from "@/components/layout/nav-items";
+import { useSidebarCollapsed } from "@/hooks/use-sidebar-collapsed";
 import type { AccountRole } from "@/lib/auth/roles";
 
 // Per-role chip metadata used in the sidebar's account strip + the
@@ -78,33 +73,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface NavItem {
-  href: string;
-  labelKey: string;
-  icon: typeof LayoutDashboard;
-  /**
-   * When true, the nav row renders a small "Beta" chip after the label.
-   * Purely informational — doesn't affect routing or access.
-   */
-  beta?: boolean;
-}
-
-const navItems: NavItem[] = [
-  { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard },
-  { href: "/inbox", labelKey: "inbox", icon: MessageSquare },
-  { href: "/notifications", labelKey: "notifications", icon: Bell },
-  { href: "/contacts", labelKey: "contacts", icon: Users },
-  { href: "/pipelines", labelKey: "pipelines", icon: GitBranch },
-  { href: "/broadcasts", labelKey: "broadcasts", icon: Radio },
-  { href: "/automations", labelKey: "automations", icon: Zap },
-  { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
-  { href: "/agents", labelKey: "aiAgents", icon: Bot },
-];
-
-const bottomNavItems = [
-  { href: "/settings", labelKey: "settings", icon: Settings },
-];
-
 interface SidebarProps {
   /** Controlled on mobile by the Header's hamburger button. Ignored on lg+. */
   open?: boolean;
@@ -119,6 +87,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
+  const { collapsed, toggle } = useSidebarCollapsed();
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -166,7 +135,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         aria-label={t("closeMenu")}
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:hidden",
+          "fixed inset-0 z-30 bg-black/40 transition-opacity lg:hidden",
           open
             ? "pointer-events-auto opacity-100"
             : "pointer-events-none opacity-0",
@@ -175,23 +144,23 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          // Mobile: fixed drawer that slides in from the left.
-          "fixed inset-y-0 left-0 z-40 flex h-full w-64 flex-col border-r border-border bg-card",
-          "transition-transform duration-200 ease-out will-change-transform",
-          open ? "translate-x-0" : "-translate-x-full",
-          // Desktop: static, always visible — reset all the mobile framing.
-          "lg:static lg:z-0 lg:w-60 lg:translate-x-0 lg:transition-none",
+          // A detached black panel. Mobile: a drawer that slides in.
+          "sidebar-panel on-dark float fixed inset-y-3 left-3 z-40 flex w-[248px] flex-col rounded-[18px] border border-sidebar-border bg-sidebar text-sidebar-foreground",
+          "transition-[transform,width] duration-300 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none",
+          open ? "translate-x-0" : "-translate-x-[110%]",
+          // Desktop: part of the row, always visible, optionally an icon rail.
+          "lg:static lg:my-3 lg:ml-3 lg:w-(--sidebar-w) lg:shrink-0 lg:translate-x-0",
         )}
         aria-label={t("primaryNav")}
       >
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-4 short:h-14 lg:rail:justify-center lg:rail:px-0">
+          <Link href="/dashboard" aria-label={t("title")} className="flex min-w-0 items-center gap-2.5">
+            <div className="bubble flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground">
               <MessageSquare className="h-4 w-4" />
             </div>
-            <span className="text-sm font-semibold text-foreground">
+            <span className="font-heading text-[15px] leading-tight font-semibold text-foreground lg:rail:hidden">
               {t("title")}
             </span>
           </Link>
@@ -206,95 +175,87 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </div>
 
         {/* Main navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+        <nav className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-3 pt-1 pb-4 short:space-y-1.5 short:pb-2 [scrollbar-width:none]">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.titleKey}>
+              <div className="px-3 pb-1.5 text-xs font-medium text-muted-foreground lg:rail:hidden short:sr-only">
+                {t(section.titleKey)}
+              </div>
+              <div className="mx-auto mb-2 hidden h-px w-6 bg-sidebar-border lg:rail:block short:mb-1.5" />
+              <ul className="flex flex-col gap-0.5 short:gap-0">
+                {section.items.map((item) => {
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
-              const showUnreadDot =
-                item.href === "/inbox" && totalUnread > 0 && !isActive;
+                  // The inbox count hides while you are in the inbox. The
+                  // notifications count stays: it is cleared by marking them
+                  // read, not by opening the page.
+                  const count =
+                    item.href === "/inbox" && !isActive
+                      ? totalUnread
+                      : item.href === "/notifications"
+                        ? unreadNotifications
+                        : 0;
 
-              // Unlike the inbox dot, the notifications count stays visible
-              // even while the page is active — it reflects unread state
-              // (cleared by marking notifications read), not "currently
-              // viewing this section".
-              const showNotificationBadge =
-                item.href === "/notifications" && unreadNotifications > 0;
-
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      // Taller on mobile so fingers can hit the row reliably (≥44px).
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    <span className="flex-1">{t(item.labelKey as string)}</span>
-                    {item.beta && (
-                      <span
-                        aria-label={t("beta")}
-                        className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300"
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        // The rail hides the label, so name it on hover.
+                        title={collapsed ? t(item.labelKey) : undefined}
+                        aria-current={isActive ? "page" : undefined}
+                        className={cn(
+                          "relative flex h-10 items-center gap-3 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset short:h-8 pointer-coarse:h-11 lg:rail:justify-center lg:rail:px-0",
+                          isActive
+                            ? "bubble bg-primary font-medium text-primary-foreground focus-visible:ring-primary-foreground"
+                            : "rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
                       >
-                        {t("beta")}
-                      </span>
-                    )}
-                    {showUnreadDot && (
-                      <span
-                        aria-label={t("unreadConversations", { count: totalUnread })}
-                        className="relative flex h-2 w-2"
-                      >
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                      </span>
-                    )}
-                    {showNotificationBadge && (
-                      <span
-                        aria-label={t("unreadNotifications", { count: unreadNotifications })}
-                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
-                      >
-                        {unreadNotifications > 9 ? "9+" : unreadNotifications}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="my-4 border-t border-border" />
-
-          <ul className="flex flex-col gap-1">
-            {bottomNavItems.map((item) => {
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-2",
-                      isActive
-                        ? "bg-primary/10 text-primary"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
-                    <item.icon className="h-4 w-4" />
-                    {t(item.labelKey as string)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                        <item.icon className="size-[18px] shrink-0" />
+                        <span className="flex-1 truncate lg:rail:sr-only">
+                          {t(item.labelKey)}
+                        </span>
+                        {item.beta && (
+                          <span
+                            className={cn(
+                              "rounded-[5px] border px-1.5 py-0.5 text-[10px] leading-none font-medium lg:rail:hidden",
+                              isActive ? "border-primary-foreground/30" : "border-border",
+                            )}
+                          >
+                            {t("beta")}
+                          </span>
+                        )}
+                        {count > 0 && (
+                          <span
+                            aria-label={t(
+                              item.href === "/inbox"
+                                ? "unreadConversations"
+                                : "unreadNotifications",
+                              { count },
+                            )}
+                            className={cn(
+                              "grid h-5 min-w-5 place-items-center rounded-[6px] px-1.5 text-[11px] font-semibold tabular-nums",
+                              "lg:rail:absolute lg:rail:top-1 lg:rail:right-1 lg:rail:h-4 lg:rail:min-w-4 lg:rail:px-1 lg:rail:text-[10px]",
+                              isActive
+                                ? "bg-primary-foreground text-primary"
+                                : "bg-primary text-primary-foreground",
+                            )}
+                          >
+                            {count > 99 ? "99+" : count}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
         {/* User section */}
-        <div className="shrink-0 border-t border-border p-3">
+        <div className="shrink-0 border-t border-border p-3 short:py-2">
           {/* Account name display — surfaced only when the account
               name differs from the user's own name (see
               `showAccountStrip`). For a default solo account the two
@@ -302,7 +263,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               below; for renamed or shared accounts it tells the user
               which account they're acting in. */}
           {showAccountStrip && account?.name ? (
-            <div className="mb-2 flex items-center gap-2 px-3 text-xs text-muted-foreground">
+            <div className="mb-2 flex items-center gap-2 px-1.5 text-xs short:mb-1 lg:rail:hidden text-muted-foreground">
               <UsersRound className="size-3.5 shrink-0" />
               {/* `title=` exposes the full name on hover when it
                   gets truncated (long account names + narrow
@@ -320,7 +281,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                   const Icon = meta.icon;
                   return (
                     <span
-                      className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${meta.className}`}
+                      className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-[6px] border px-1.5 py-0.5 text-[11px] font-medium ${meta.className}`}
                     >
                       <Icon className="size-3" />
                       {t(meta.labelKey as string)}
@@ -331,21 +292,21 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             </div>
           ) : null}
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none data-popup-open:bg-muted/60">
-              <Avatar className="size-8 shrink-0">
+            <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition-colors hover:bg-muted focus:outline-none focus-visible:bg-muted data-popup-open:bg-muted lg:rail:justify-center">
+              <Avatar className="size-9 shrink-0">
                 {profile?.avatar_url ? (
                   <AvatarImage
                     src={profile.avatar_url}
                     alt={profile.full_name ?? t("defaultAvatar")}
                   />
                 ) : null}
-                <AvatarFallback className="bg-primary/10 text-sm font-medium text-primary">
+                <AvatarFallback className="bg-muted text-xs font-semibold text-foreground">
                   {profile?.full_name?.charAt(0)?.toUpperCase() ??
                     profile?.email?.charAt(0)?.toUpperCase() ??
                     "U"}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 lg:rail:hidden">
                 <p className="truncate text-sm font-medium text-foreground">
                   {profile?.full_name ?? t("defaultUser")}
                 </p>
@@ -355,7 +316,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               </div>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              align="end"
+              align="start"
               side="top"
               sideOffset={6}
               className="min-w-56 bg-popover text-popover-foreground ring-border"
@@ -394,6 +355,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={t(collapsed ? "expand" : "collapse")}
+            aria-expanded={!collapsed}
+            className="mt-1 hidden h-10 w-full short:mt-0 short:h-8 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:flex lg:rail:justify-center lg:rail:px-0"
+          >
+            <ChevronsLeft className="size-4 transition-transform rail:rotate-180" />
+            <span className="rail:hidden">{t("collapse")}</span>
+          </button>
         </div>
       </aside>
     </>

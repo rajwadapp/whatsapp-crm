@@ -29,6 +29,35 @@ describe("validateStepsForActivation", () => {
     expect(issues).toEqual([]);
   });
 
+  it("refuses a message with an unfilled [your ...] placeholder and names it", () => {
+    const issues = validateStepsForActivation([
+      { step_type: "send_message", step_config: { text: "Open at [your opening time]." } },
+      {
+        step_type: "condition",
+        step_config: { subject: "message_content", value: "x" },
+        branches: {
+          no: [
+            {
+              step_type: "send_buttons",
+              step_config: {
+                kind: "buttons",
+                body: "Sent in [your dispatch time]",
+                buttons: [{ id: "a", title: "OK" }],
+              },
+            },
+          ],
+        },
+      },
+      { step_type: "send_message", step_config: { text: "[Sale] is your size here?" } },
+    ]);
+    expect(issues.map((i) => i.path)).toEqual([
+      "steps[0].text",
+      "steps[1].no.steps[0].interactive",
+    ]);
+    expect(issues[0].message).toContain("[your opening time]");
+    expect(issues[1].message).toContain("[your dispatch time]");
+  });
+
   it("flags every required field that is missing", () => {
     const issues = validateStepsForActivation([
       { step_type: "send_message", step_config: { text: "  " } },

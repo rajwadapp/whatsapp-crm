@@ -356,14 +356,14 @@ export function ContactForm({
                       key={tag.id}
                       type="button"
                       onClick={() => toggleTag(tag.id)}
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex items-center rounded-[6px] px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
                         selected
                           ? 'ring-2 ring-primary ring-offset-1 ring-offset-border'
                           : 'opacity-60 hover:opacity-100'
                       }`}
                       style={{
                         backgroundColor: tag.color + '20',
-                        color: tag.color,
+                        color: `color-mix(in srgb, ${tag.color} 50%, var(--foreground))`,
                         borderColor: tag.color,
                       }}
                     >

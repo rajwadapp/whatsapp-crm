@@ -9,6 +9,7 @@ import {
   type CustomFieldFilter,
   type CustomFieldOperator,
 } from '@/lib/broadcast-audience';
+import { OPT_OUT_TAG_NAME } from '@/lib/contacts/opt-out';
 import { parseBroadcastCsv } from '@/lib/broadcast-csv';
 import { CustomField, Tag } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -82,7 +83,8 @@ export function Step2SelectAudience({
   ], [t]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
-  const [loadingTags, setLoadingTags] = useState(false);
+  // Starts true so Next stays disabled until the opt-out tag is excluded.
+  const [loadingTags, setLoadingTags] = useState(true);
   const [loadingFields, setLoadingFields] = useState(false);
   const [estimatedCount, setEstimatedCount] = useState<number | null>(null);
   const [loadingCount, setLoadingCount] = useState(false);
@@ -112,6 +114,21 @@ export function Step2SelectAudience({
     }
     fetchTags();
   }, []);
+
+  // Leave opted-out contacts out by default. `undefined` means the user
+  // has not touched the list; unticking stores [], so it stays unticked
+  // when they come back to this step.
+  useEffect(() => {
+    if (audience.excludeTagIds !== undefined) return;
+    const optOutTagIds = tags
+      .filter(
+        (tag) =>
+          tag.name.trim().toLowerCase() === OPT_OUT_TAG_NAME.toLowerCase(),
+      )
+      .map((tag) => tag.id);
+    if (optOutTagIds.length === 0) return;
+    onUpdate({ ...audience, excludeTagIds: optOutTagIds });
+  }, [tags, audience, onUpdate]);
 
   // Lazy-load custom fields only when that audience type is active.
   useEffect(() => {
@@ -508,7 +525,7 @@ export function Step2SelectAudience({
         </Button>
         <Button
           onClick={onNext}
-          disabled={!isValid}
+          disabled={!isValid || loadingTags}
           className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
           {t('next')}

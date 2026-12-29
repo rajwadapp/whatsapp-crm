@@ -94,7 +94,7 @@ export function Step4ScheduleSend({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder={t('scheduleSend.broadcastNamePlaceholder')}
-          className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
+          className="border-border bg-card text-foreground placeholder:text-muted-foreground"
         />
       </div>
 

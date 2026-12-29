@@ -315,7 +315,7 @@ export function MembersTab() {
                 <PresenceDot status="offline" />
                 {counts.offline} {t('offline')}
               </span>
-              <span className="text-muted-foreground/70">
+              <span className="text-muted-foreground">
                 · {t('memberCount', { count: members.length })}
               </span>
             </div>
@@ -387,7 +387,7 @@ export function MembersTab() {
                           {member.full_name || t('unnamed')}
                         </span>
                         {isSelf && (
-                          <Badge className="bg-muted text-muted-foreground border-border text-[10px] uppercase tracking-wide">
+                          <Badge className="bg-muted text-muted-foreground border-border text-[10px] ">
                             {t('you')}
                           </Badge>
                         )}

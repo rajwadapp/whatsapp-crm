@@ -41,7 +41,13 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "sectionWorkspace": "Espaço de trabalho",
+    "sectionCustomers": "Clientes",
+    "sectionMessaging": "Mensagens",
+    "sectionAdmin": "Administração",
+    "collapse": "Recolher",
+    "expand": "Expandir barra lateral"
   },
   "Header": {
     "dashboard": "Painel",
@@ -58,7 +64,12 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "flows": "Fluxos",
+    "agents": "Agentes de IA",
+    "search": "Buscar ou ir para",
+    "searchPlaceholder": "Digite o nome de uma página…",
+    "searchEmpty": "Nada encontrado."
   },
   "ModeToggle": {
     "switchMode": "Mudar para o modo {mode}"
@@ -1385,6 +1396,16 @@
         "when": "quando {subject}",
         "noUrl": "sem URL"
       }
+    },
+    "shopPack": {
+      "title": "Pacote para loja de bijuterias",
+      "description": "Adiciona {automations, plural, one {# automação já escrita} other {# automações já escritas}} e {templates, plural, one {# rascunho de modelo de mensagem} other {# rascunhos de modelos de mensagem}}. Tudo começa pausado e nada é enviado à Meta até você enviar.",
+      "add": "Adicionar pacote",
+      "adding": "Adicionando...",
+      "added": "Foram adicionados: {automations, plural, one {# automação} other {# automações}} e {templates, plural, one {# rascunho de modelo} other {# rascunhos de modelos}}",
+      "addedNext": "As automações estão pausadas. Leia cada uma, preencha as partes [your ...] e depois ative.",
+      "openTemplates": "Ver modelos",
+      "failed": "Não foi possível adicionar o pacote. Tente novamente."
     }
   },
   "Flows": {
@@ -1890,7 +1911,12 @@
         "Marketing": "Marketing",
         "Utility": "Utilidade",
         "Authentication": "Autenticação"
-      }
+      },
+      "editDraft": "Editar e enviar para aprovação",
+      "editDraftTitle": "Revise este rascunho e envie-o à Meta para aprovação.",
+      "dialogDraftDesc": "Revise o texto e envie-o à Meta para aprovação. Depois de aprovado, você pode usar o modelo em disparos e na caixa de entrada.",
+      "draftNameFixed": "O nome deste rascunho não pode ser alterado. Crie um novo modelo para usar outro nome.",
+      "draftLangFixed": "O idioma deste rascunho não pode ser alterado."
     },
     "roles": {
       "admin": "Administrador",
@@ -2094,9 +2120,13 @@
         "dark": "escuro"
       },
       "themes": {
+        "mono": {
+          "name": "Mono",
+          "tagline": "O padrão: preto e branco, clássico e discreto."
+        },
         "violet": {
           "name": "Violeta",
-          "tagline": "O padrão — transmite confiança com um toque descontraído."
+          "tagline": "Transmite confiança com um toque descontraído."
         },
         "emerald": {
           "name": "Esmeralda",
@@ -2488,7 +2518,8 @@
       "createFlows": "criar fluxos",
       "createPipelines": "criar pipelines",
       "createDeals": "criar negócios",
-      "sendMessages": "enviar mensagens"
+      "sendMessages": "enviar mensagens",
+      "addShopPack": "adicionar o pacote da loja"
     }
   },
   "Presence": {
@@ -2766,7 +2797,8 @@
       "matchTypeInvalid": "o tipo de correspondência deve ser \"exact\", \"contains\" ou \"word\"",
       "scheduleRequired": "o agendamento é obrigatório",
       "replyIdRequired": "é necessário pelo menos um ID de resposta",
-      "replyIdsEmpty": "os IDs de resposta não podem ser vazios"
+      "replyIdsEmpty": "os IDs de resposta não podem ser vazios",
+      "placeholderUnfilled": "substitua {placeholder} pelos seus próprios dados antes de ativar"
     },
     "templates": {
       "nameRequired": "O nome do modelo é obrigatório.",
@@ -3036,6 +3068,10 @@
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
+    },
+    "shopPack": {
+      "checkFailed": "Não foi possível verificar o pacote da loja",
+      "installFailed": "Não foi possível adicionar o pacote inteiro. Tente novamente para adicionar o restante."
     }
   }
 }

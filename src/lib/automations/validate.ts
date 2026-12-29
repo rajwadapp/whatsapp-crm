@@ -62,6 +62,7 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       if (!nonEmpty(c.text)) {
         issues.push({ path: `${path}.text`, message: t('messageTextRequired') })
       }
+      checkPlaceholder(c, `${path}.text`, issues)
       break
     case 'send_buttons':
     case 'send_list': {
@@ -71,6 +72,7 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       if (!result.ok) {
         issues.push({ path: `${path}.interactive`, message: result.error })
       }
+      checkPlaceholder(c, `${path}.interactive`, issues)
       break
     }
     case 'send_template':
@@ -219,6 +221,17 @@ export function validateTriggerForActivation(
   }
 
   return issues
+}
+
+/**
+ * Ready-written messages carry blanks such as "[your dispatch time]" for the
+ * owner to fill in. Turned on as they are, customers would receive them.
+ */
+function checkPlaceholder(config: unknown, path: string, issues: ValidationIssue[]): void {
+  const found = JSON.stringify(config).match(/\[your [^\]]+\]/i)
+  if (found) {
+    issues.push({ path, message: t('placeholderUnfilled', { placeholder: found[0] }) })
+  }
 }
 
 function nonEmpty(v: unknown): boolean {

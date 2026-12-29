@@ -29,10 +29,10 @@ import {
 // across reloads and sessions (device-scoped, like the theme prefs).
 const CONTACT_PANEL_STORAGE_KEY = "wacrm:inbox:contact-panel-open";
 
-// The width at which the contact panel fits beside the thread, matching the
-// `lg:` prefix on its wrapper below (Tailwind's `lg` is 64rem). Kept next to
-// the wrapper's breakpoint so the two can't quietly drift apart.
-const CONTACT_PANEL_MEDIA_QUERY = "(min-width: 64rem)";
+// How wide the inbox itself (not the window) must be for list, thread and
+// contact panel to sit side by side. Narrower than this, the panel opens on
+// top of the thread instead.
+const CONTACT_PANEL_MIN_WIDTH = 1080;
 
 // `useSearchParams` (the `?c=<id>` deep link below) requires a Suspense
 // boundary or the production build bails to CSR and errors out. Thin
@@ -92,23 +92,41 @@ function InboxPageInner() {
   }, []);
 
   /**
-   * Whether the viewport is wide enough to show the panel at all. The
-   * wrapper's `hidden lg:block` only hides it: below `lg` the sidebar still
-   * mounted and ran its deals / notes / tags fetches on every phone, for a
-   * panel nobody can see. Starts `true` to match the server render and
-   * reconciles after mount, for the same hydration reason as the flag above.
+   * Whether the panel fits beside the thread. Measured on the inbox itself,
+   * so the app sidebar (expanded or collapsed) is accounted for. Starts
+   * `false` so a phone never mounts the panel and runs its fetches.
    */
-  const [panelFits, setPanelFits] = useState(true);
+  const panesRef = useRef<HTMLDivElement>(null);
+  const [panelFits, setPanelFits] = useState(false);
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia(CONTACT_PANEL_MEDIA_QUERY);
-    const apply = () => setPanelFits(mq.matches);
-    apply();
-    mq.addEventListener?.("change", apply);
-    return () => mq.removeEventListener?.("change", apply);
+    const el = panesRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      setPanelFits(el.clientWidth >= CONTACT_PANEL_MIN_WIDTH),
+    );
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
+  // Narrow screens: which conversation the panel is open over. Keyed by id so
+  // switching conversations closes it. Not remembered across reloads.
+  const [overlayFor, setOverlayFor] = useState<string | null>(null);
+  const activeId = activeConversation?.id ?? null;
+  const overlayOpen = !panelFits && activeId !== null && overlayFor === activeId;
+  useEffect(() => {
+    if (!overlayOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOverlayFor(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [overlayOpen]);
+
   const handleToggleContactPanel = useCallback(() => {
+    if (!panelFits) {
+      setOverlayFor((prev) => (prev === activeId ? null : activeId));
+      return;
+    }
     setContactPanelOpen((prev) => {
       const next = !prev;
       try {
@@ -118,7 +136,7 @@ function InboxPageInner() {
       }
       return next;
     });
-  }, []);
+  }, [panelFits, activeId]);
 
   // Fire the deep-link auto-select exactly once per URL — subsequent
   // list refreshes (realtime, manual refetch) must not snap the user
@@ -620,7 +638,7 @@ function InboxPageInner() {
   const hasActiveConv = !!activeConversation;
 
   return (
-    <div className="-m-4 flex h-[calc(100vh-3.5rem)] flex-col overflow-hidden sm:-m-6">
+    <div className="-mx-1 -mt-3 -mb-7 flex h-(--shell-body) flex-col overflow-hidden rounded-xl border border-border bg-card sm:-mx-3">
       {/* WhatsApp connection banner — in the flex column, not absolute,
           so it pushes the panels down instead of overlapping them. */}
       {whatsappConnected === false && (
@@ -632,7 +650,7 @@ function InboxPageInner() {
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden">
+      <div ref={panesRef} className="relative flex min-h-0 flex-1 overflow-hidden">
         {/* Left panel: Conversation list.
             Hidden on mobile when a conversation is selected so the
             thread can occupy the full width. Always visible on lg+. */}
@@ -665,7 +683,7 @@ function InboxPageInner() {
             on the right. Issue #165. */}
         <div
           className={cn(
-            "flex h-full min-w-0 flex-1 lg:flex",
+            "relative flex h-full min-w-0 flex-1 lg:flex",
             hasActiveConv ? "flex" : "hidden lg:flex",
           )}
         >
@@ -682,19 +700,30 @@ function InboxPageInner() {
             onBack={handleCloseConversation}
             resyncToken={resyncToken}
             onRefresh={handleManualRefresh}
-            contactPanelOpen={contactPanelOpen}
+            contactPanelOpen={panelFits ? contactPanelOpen : overlayOpen}
             onToggleContactPanel={handleToggleContactPanel}
           />
+          {overlayOpen && (
+            <>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden
+                onClick={() => setOverlayFor(null)}
+                className="absolute inset-0 top-[61px] z-20 bg-black/30"
+              />
+              <div className="absolute top-[61px] right-0 bottom-0 z-20 max-w-full shadow-xl">
+                <ContactSidebar contact={activeContact} />
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Right panel: Contact sidebar — desktop only, and only when the
-            agent hasn't collapsed it via the thread-header toggle (#258).
-            Below `lg` it isn't rendered at all (`panelFits`), so the
-            toggle — which is itself desktop-only — never affects it. */}
+        {/* Right panel: contact details. A column where there is room (unless
+            collapsed via the thread-header toggle, #258), otherwise a sheet
+            over the thread that only mounts when opened. */}
         {contactPanelOpen && panelFits && (
-          <div className="hidden lg:block">
-            <ContactSidebar contact={activeContact} />
-          </div>
+          <ContactSidebar contact={activeContact} />
         )}
       </div>
 

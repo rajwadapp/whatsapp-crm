@@ -8,7 +8,12 @@ const h = vi.hoisted(() => ({
   dispatchInboundToAiReply: vi.fn(),
   dispatchWebhookEvent: vi.fn(),
   applyMessageStatus: vi.fn(),
+  resolveImportTagIds: vi.fn(),
+  addContactTagAndDispatch: vi.fn(),
+  removeContactTag: vi.fn(),
   state: {
+    /** Rows the opt-in tag lookup resolves. */
+    optInTags: [] as { id: string }[],
     // Result the message upsert's .select() resolves to. A genuine insert
     // returns the row; a replayed delivery conflicts and returns [].
     messageUpsertResult: [{ id: 'msg-1' }] as { id: string }[],
@@ -230,6 +235,16 @@ vi.mock('@supabase/supabase-js', () => ({
               }
             },
           }
+        case 'tags':
+          // recordOptOut's opt-in lookup: select('id').eq().ilike()
+          return {
+            select: () => ({
+              eq: () => ({
+                ilike: () =>
+                  Promise.resolve({ data: h.state.optInTags, error: null }),
+              }),
+            }),
+          }
         default:
           throw new Error(`unexpected table: ${table}`)
       }
@@ -285,6 +300,15 @@ vi.mock('@/lib/whatsapp/template-webhook', () => ({
 vi.mock('@/lib/automations/engine', () => ({
   runAutomationsForTrigger: h.runAutomationsForTrigger,
   resumeAwaitingReply: h.resumeAwaitingReply,
+}))
+vi.mock('@/lib/contacts/resolve-import-tags', () => ({
+  resolveImportTagIds: h.resolveImportTagIds,
+}))
+vi.mock('@/lib/contacts/tag-events', () => ({
+  addContactTagAndDispatch: h.addContactTagAndDispatch,
+}))
+vi.mock('@/lib/contacts/tag-write', () => ({
+  removeContactTag: h.removeContactTag,
 }))
 vi.mock('@/lib/flows/engine', () => ({
   dispatchInboundToFlows: h.dispatchInboundToFlows,
@@ -405,6 +429,13 @@ beforeEach(() => {
   h.state.configUpdates = []
   h.state.broadcastRecipient = null
   h.state.recipientUpdates = []
+  h.state.optInTags = []
+  h.resolveImportTagIds.mockResolvedValue({
+    tagIdByKey: new Map([['stop: no offers', 'tag-stop']]),
+    skippedNames: [],
+  })
+  h.addContactTagAndDispatch.mockResolvedValue({ added: true, dispatched: true })
+  h.removeContactTag.mockResolvedValue(undefined)
   mockFindExistingContact.mockResolvedValue({
     id: 'contact-1',
     name: 'Ada',
@@ -1284,6 +1315,107 @@ describe('inbound webhook: automation waiting for a reply', () => {
     await runWebhook()
 
     expect(h.resumeAwaitingReply).not.toHaveBeenCalled()
+  })
+})
+
+describe('inbound webhook: opt-out messages', () => {
+  const triggersFired = () =>
+    h.runAutomationsForTrigger.mock.calls.map(
+      (call) => (call[0] as { triggerType: string }).triggerType,
+    )
+  const stop = { ...TEXT_MESSAGE, text: { body: ' Stop. ' } }
+
+  it('tags the contact and bypasses an active flow, a parked automation and AI', async () => {
+    h.dispatchInboundToFlows.mockResolvedValue({ consumed: true })
+    h.resumeAwaitingReply.mockResolvedValue(true)
+    h.state.optInTags = [{ id: 'tag-ok' }]
+
+    await runWebhook(stop)
+
+    expect(h.resolveImportTagIds).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        accountId: 'acc-1',
+        userId: 'user-1',
+        tagNames: ['STOP: no offers'],
+        canCreateTags: true,
+      }),
+    )
+    expect(h.addContactTagAndDispatch).toHaveBeenCalledTimes(1)
+    expect(h.addContactTagAndDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ contactId: 'contact-1', tagId: 'tag-stop' }),
+    )
+    expect(h.removeContactTag).toHaveBeenCalledWith(expect.anything(), {
+      accountId: 'acc-1',
+      contactId: 'contact-1',
+      tagId: 'tag-ok',
+    })
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+    expect(h.resumeAwaitingReply).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+    expect(triggersFired()).toEqual(['keyword_match'])
+    expect(h.runAutomationsForTrigger.mock.calls[0][0].context.message_text).toBe(
+      'Stop',
+    )
+  })
+
+  it('still stores the message and sends the public webhook with the raw text', async () => {
+    await runWebhook(stop)
+
+    expect(h.state.upsertCalls[0].row.content_text).toBe(' Stop. ')
+    expect(h.state.rpcCalls).toHaveLength(1)
+    expect(h.dispatchWebhookEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      'acc-1',
+      'message.received',
+      expect.objectContaining({ text: ' Stop. ' }),
+    )
+  })
+
+  it('treats a tapped STOP button on a template the same way', async () => {
+    await runWebhook({
+      ...TEXT_MESSAGE,
+      type: 'button',
+      text: undefined,
+      button: { text: 'STOP', payload: 'OPT_OUT' },
+    })
+
+    expect(h.addContactTagAndDispatch).toHaveBeenCalledTimes(1)
+    expect(h.dispatchInboundToFlows).not.toHaveBeenCalled()
+    expect(triggersFired()).toEqual(['keyword_match'])
+  })
+
+  it('handles a sentence containing "stop" as a normal message', async () => {
+    await runWebhook({
+      ...TEXT_MESSAGE,
+      text: { body: 'can I stop by your shop?' },
+    })
+
+    expect(h.resolveImportTagIds).not.toHaveBeenCalled()
+    expect(h.addContactTagAndDispatch).not.toHaveBeenCalled()
+    expect(h.dispatchInboundToFlows).toHaveBeenCalledTimes(1)
+    expect(h.dispatchInboundToAiReply).toHaveBeenCalledTimes(1)
+    expect(triggersFired()).toContain('new_message_received')
+  })
+
+  it('retries when the tag it resolved was removed by a concurrent delivery', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.addContactTagAndDispatch.mockRejectedValueOnce(new Error('tag not found'))
+
+    await runWebhook(stop)
+
+    expect(h.resolveImportTagIds).toHaveBeenCalledTimes(2)
+    expect(h.addContactTagAndDispatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps handling the message when tagging fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.resolveImportTagIds.mockRejectedValue(new Error('db down'))
+
+    await runWebhook(stop)
+
+    expect(triggersFired()).toEqual(['keyword_match'])
+    expect(h.dispatchWebhookEvent).toHaveBeenCalledTimes(1)
   })
 })
 

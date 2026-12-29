@@ -672,6 +672,12 @@ describe("triggerMatches — keyword_match", () => {
     expect(on(a, "hi there")).toBe(false);
   });
 
+  it("`exact` ignores whitespace around the message and the keyword", () => {
+    expect(on(automation({ keywords: ["stop"], match_type: "exact" }), "stop ")).toBe(true);
+    expect(on(automation({ keywords: ["stop "], match_type: "exact" }), "\nSTOP")).toBe(true);
+    expect(on(automation({ keywords: [" "], match_type: "exact" }), "  ")).toBe(false);
+  });
+
   it("ignores empty keywords and empty messages in `word` mode", () => {
     expect(on(automation({ keywords: [""], match_type: "word" }), "anything")).toBe(false);
     expect(on(automation({ keywords: ["hi"], match_type: "word" }), "")).toBe(false);

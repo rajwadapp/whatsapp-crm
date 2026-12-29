@@ -146,11 +146,19 @@ export function TemplateManager() {
   const [syncing, setSyncing] = useState(false);
   const [form, setForm] = useState<TemplateFormData>(emptyForm);
   // Non-null when the dialog is editing an existing row — switches the
-  // submit handler from POST /submit to PATCH /[id] and changes the
+  // submit handler from POST /submit to PATCH /[id] (unsent drafts still
+  // go to /submit, see editingDraft) and changes the
   // dialog title + CTA. Set to the template id to pre-fill from a row.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const editingTemplate = templates.find((template) => template.id === editingId);
+  // A draft Meta has never seen: it goes out through POST /submit, which
+  // finds the row by name and language, so both stay locked in the dialog.
+  const isDraft = (template: MessageTemplate | undefined) =>
+    template !== undefined &&
+    (template.status ?? 'DRAFT') === 'DRAFT' &&
+    !template.meta_template_id;
+  const editingDraft = isDraft(editingTemplate);
   const categoryLocked =
     editingTemplate !== undefined && !canEditTemplateCategory(editingTemplate.status);
   // Template selected for the confirm-delete dialog. The destructive
@@ -271,7 +279,7 @@ export function TemplateManager() {
     if (form.category === 'Authentication') return;
     try {
       setSubmitting(true);
-      const isEdit = editingId !== null;
+      const isEdit = editingId !== null && !editingDraft;
       const url = isEdit
         ? `/api/whatsapp/templates/${editingId}`
         : '/api/whatsapp/templates/submit';
@@ -559,8 +567,8 @@ export function TemplateManager() {
             const status = templateStatusConfig[statusKey];
             return (
               <Card key={template.id}>
-                <CardContent className="flex items-start justify-between pt-4">
-                  <div className="space-y-2 min-w-0 flex-1">
+                <CardContent className="flex flex-wrap items-start justify-between gap-2 pt-4">
+                  <div className="space-y-2 min-w-0 flex-1 basis-60">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-medium text-foreground">{template.name}</h3>
                       <Badge
@@ -608,7 +616,19 @@ export function TemplateManager() {
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 ml-2">
+                  <div className="flex items-center gap-1 shrink-0 ml-auto">
+                    {isDraft(template) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(template)}
+                        title={t('editDraftTitle')}
+                        className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
+                      >
+                        <Pencil className="size-3.5" />
+                        {t('editDraft')}
+                      </Button>
+                    )}
                     {statusKey === 'APPROVED' && (
                       <Button
                         variant="ghost"
@@ -682,9 +702,11 @@ export function TemplateManager() {
               {editingId ? t('dialogEditTitle') : t('dialogNewTitle')}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              {editingId
-                ? t('dialogEditDesc')
-                : t('dialogNewDesc')}
+              {editingDraft
+                ? t('dialogDraftDesc')
+                : editingId
+                  ? t('dialogEditDesc')
+                  : t('dialogNewDesc')}
             </DialogDescription>
           </DialogHeader>
 
@@ -706,9 +728,11 @@ export function TemplateManager() {
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <p className="text-[11px] text-muted-foreground">
-                {editingId
-                  ? t('nameFixed')
-                  : t('nameHint')}
+                {editingDraft
+                  ? t('draftNameFixed')
+                  : editingId
+                    ? t('nameFixed')
+                    : t('nameHint')}
               </p>
             </div>
 
@@ -765,7 +789,9 @@ export function TemplateManager() {
                   ))}
                 </datalist>
                 <p className="text-[11px] text-muted-foreground">
-                  {editingId ? (
+                  {editingDraft ? (
+                    t('draftLangFixed')
+                  ) : editingId ? (
                     t('langFixed')
                   ) : (
                     <span>{t.rich('langHint', { code: (chunks) => <code>{chunks}</code> })}</span>
@@ -1113,9 +1139,9 @@ export function TemplateManager() {
               {submitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  {editingId ? t('saving') : t('submitting')}
+                  {editingId && !editingDraft ? t('saving') : t('submitting')}
                 </>
-              ) : editingId ? (
+              ) : editingId && !editingDraft ? (
                 t('saveResubmit')
               ) : (
                 t('submitApproval')
